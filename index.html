@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>読書メモ AI（Notion連携）</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" class="brand-icon">
+        <div>
+          <h1 class="brand-title">読書メモ AI</h1>
+          <button id="status-pill" class="status-pill status-unconfigured" type="button">
+            <span class="status-dot"></span>
+            <span id="status-text">未設定（タップして設定）</span>
+          </button>
+        </div>
+      </div>
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="設定">⚙️</button>
+    </header>
+
+    <!-- Active Book Selector Bar -->
+    <section class="active-book-card" id="active-book-card">
+      <button id="btn-open-book-picker" class="active-book-btn" type="button">
+        <img id="active-book-cover" class="active-book-cover hidden" src="" alt="">
+        <div id="active-book-cover-empty" class="active-book-cover-empty">📖</div>
+        <div class="active-book-info">
+          <div class="active-book-badges">
+            <span id="active-book-status" class="mini-badge badge-reading">読書中</span>
+            <span id="active-book-kind" class="mini-badge badge-kind hidden">小説</span>
+          </div>
+          <div id="active-book-title" class="active-book-title">本を選択してください（タップ）</div>
+          <div id="active-book-author" class="active-book-author">Notion「DB_Reading list」から自動取得</div>
+        </div>
+        <span class="chevron">▼</span>
+      </button>
+      <a id="active-book-notion-link" class="notion-quick-link hidden" href="#" target="_blank" rel="noopener noreferrer">
+        Notionで開く ↗
+      </a>
+    </section>
+
+    <!-- Main Tab Panel: Word Lookup -->
+    <main id="panel-word" class="panel">
+      <form id="word-form" class="composer-card" autocomplete="off">
+        <label class="field-label">
+          <span>調べる単語・熟語</span>
+          <input
+            id="input-word"
+            type="text"
+            placeholder="例：根太、蹉跌、アポリア..."
+            enterkeyhint="search"
+            required
+          >
+        </label>
+
+        <details class="context-details">
+          <summary>＋ 文脈・補足を添える（任意）</summary>
+          <input
+            id="input-word-context"
+            type="text"
+            class="context-input"
+            placeholder="例：床の構造の話で出てきた"
+          >
+        </details>
+
+        <button id="btn-lookup-word" class="btn btn-primary btn-lg btn-block" type="submit">
+          ✨ 意味を調べてNotionへ即記録
+        </button>
+      </form>
+
+      <!-- Latest Gemini Result -->
+      <section id="word-result-card" class="result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <span id="result-word-head" class="result-word-head">根太（ねだ）</span>
+          <span id="result-save-badge" class="save-badge save-ok">✅ Notion記録済み</span>
+        </div>
+        <p id="result-meaning" class="result-meaning"></p>
+        <p id="result-nuance" class="result-nuance hidden"></p>
+      </section>
+
+      <!-- Existing Words on this Book's Notion Page -->
+      <section class="notes-section">
+        <div class="section-header">
+          <h2 class="section-title">この本の「単語・熟語等メモ」</h2>
+          <button id="btn-refresh-notes-word" class="text-btn" type="button">↻ 更新</button>
+        </div>
+        <ul id="word-notes-list" class="notes-list"></ul>
+        <p id="word-notes-empty" class="notes-empty">まだ単語メモはありません</p>
+      </section>
+    </main>
+
+    <!-- Main Tab Panel: Quote & Impression -->
+    <main id="panel-quote" class="panel hidden">
+      <form id="quote-form" class="composer-card" autocomplete="off">
+        <div class="quote-top-row">
+          <label class="field-label field-page">
+            <span>ページ（p）</span>
+            <input id="input-quote-page" type="text" inputmode="numeric" placeholder="例：42">
+          </label>
+          <button id="btn-ai-hint" class="btn btn-outline btn-sm ai-hint-btn" type="button">
+            ✨ Geminiで所感ヒント
+          </button>
+        </div>
+
+        <label class="field-label">
+          <span>内容（引用・気になった一節）</span>
+          <textarea id="input-quote-content" rows="3" placeholder="印象に残った文章やフレーズを入力..."></textarea>
+        </label>
+
+        <label class="field-label">
+          <span>所感（自分の感想・気づき）</span>
+          <textarea id="input-quote-impression" rows="2" placeholder="思ったこと・考えたことをメモ..."></textarea>
+        </label>
+
+        <button id="btn-save-quote" class="btn btn-primary btn-lg btn-block" type="submit">
+          💾 Notion「引用」テーブルへ追記
+        </button>
+      </form>
+
+      <!-- Existing Quotes on this Book's Notion Page -->
+      <section class="notes-section">
+        <div class="section-header">
+          <h2 class="section-title">この本の「引用」一覧</h2>
+          <button id="btn-refresh-notes-quote" class="text-btn" type="button">↻ 更新</button>
+        </div>
+        <ul id="quote-notes-list" class="notes-list"></ul>
+        <p id="quote-notes-empty" class="notes-empty">まだ引用メモはありません</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Thumb-Zone Navigation Bar -->
+  <nav class="bottom-nav" aria-label="メインタブ">
+    <button id="tab-word" class="nav-btn active" type="button" data-tab="word">
+      <span class="nav-icon">🔍</span>
+      <span>単語・熟語</span>
+    </button>
+    <button id="tab-quote" class="nav-btn" type="button" data-tab="quote">
+      <span class="nav-icon">✍️</span>
+      <span>引用・所感</span>
+    </button>
+  </nav>
+
+  <!-- Book Picker Bottom Sheet Modal -->
+  <div id="book-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal-sheet modal-tall">
+      <div class="modal-header">
+        <h2 id="picker-title">本を選択（Notion DB）</h2>
+        <button id="btn-close-picker" class="icon-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="picker-search-bar">
+        <input id="picker-search-input" type="search" placeholder="タイトル・著者で検索..." autocomplete="off">
+        <button id="btn-picker-search" class="btn btn-secondary btn-sm" type="button">検索</button>
+      </div>
+
+      <div class="picker-filter-chips">
+        <button class="chip active" type="button" data-status="">読書中＋最近</button>
+        <button class="chip" type="button" data-status="読書中">読書中のみ</button>
+        <button class="chip" type="button" data-status="未着手">未着手</button>
+        <button class="chip" type="button" data-status="読了">読了</button>
+      </div>
+
+      <div class="modal-body picker-body">
+        <div id="picker-loading" class="picker-loading hidden">
+          <div class="spinner"></div>
+          <span>Notionから書籍を取得中...</span>
+        </div>
+        <ul id="picker-book-list" class="picker-book-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="settings-title">連携設定</h2>
+        <button id="btn-close-settings" class="icon-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <label class="field-label">
+          <span>GAS Webアプリ URL（必須）</span>
+          <input id="setting-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+        </label>
+
+        <label class="field-label">
+          <span>合言葉 / パスコード（任意）</span>
+          <input id="setting-secret" type="password" placeholder="未設定なら空欄のままでOK" autocomplete="off">
+        </label>
+
+        <button id="btn-test-gas" class="btn btn-secondary btn-block" type="button">
+          🔌 Gemini ＋ Notion 接続テスト
+        </button>
+        <div id="test-result" class="test-result hidden"></div>
+
+        <details class="qr-transfer-box">
+          <summary>📱 PCからスマホへ設定をQRコードで引き継ぐ</summary>
+          <div class="qr-transfer-content">
+            <p class="qr-help">PCでGAS URLを入力後にQRコードを表示し、Androidカメラで読み取るとワンタップで設定完了します。</p>
+            <button id="btn-generate-qr" class="btn btn-outline btn-sm" type="button">設定引き継ぎQRを表示</button>
+            <div id="qr-container" class="qr-container hidden"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-save-settings" class="btn btn-primary btn-block" type="button">
+          設定を保存して閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://fastly.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
