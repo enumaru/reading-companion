@@ -52,6 +52,10 @@ function reading_handleWebAction_(action, payload) {
     return reading_generateImpressionHint_(payload);
   }
 
+  if (action === 'reading_update_book_meta') {
+    return reading_updateBookMeta_(payload);
+  }
+
   return { ok: false, error: '未対応の reading action です: ' + action };
 }
 
@@ -155,14 +159,52 @@ function reading_parseBookPageSummary_(page, titleProp) {
     cover = (f.type === 'external' && f.external) ? f.external.url : ((f.file && f.file.url) ? f.file.url : '');
   }
 
+  var startDate = (props['開始日'] && props['開始日'].date && props['開始日'].date.start) ? props['開始日'].date.start : '';
+  var endDate = (props['読了日'] && props['読了日'].date && props['読了日'].date.start) ? props['読了日'].date.start : '';
+
   return {
     id: page.id,
     title: isbnScanner_cleanText_(title),
     author: isbnScanner_cleanText_(author),
     kind: kind,
     status: status,
+    startDate: startDate,
+    endDate: endDate,
     cover: cover,
     url: page.url || ('https://www.notion.so/' + String(page.id).replace(/-/g, ''))
+  };
+}
+
+function reading_updateBookMeta_(payload) {
+  var pageId = String(payload.pageId || '').trim();
+  if (!pageId) return { ok: false, error: '書籍が選択されていません。' };
+
+  var propsPatch = {};
+  if (payload.hasOwnProperty('startDate')) {
+    var sd = isbnScanner_formatDateForNotion_(payload.startDate || '');
+    propsPatch['開始日'] = sd ? { date: { start: sd } } : { date: null };
+  }
+  if (payload.hasOwnProperty('endDate')) {
+    var ed = isbnScanner_formatDateForNotion_(payload.endDate || '');
+    propsPatch['読了日'] = ed ? { date: { start: ed } } : { date: null };
+  }
+  if (payload.status) {
+    propsPatch['ステータス'] = { status: { name: String(payload.status).trim() } };
+  }
+
+  if (Object.keys(propsPatch).length === 0) {
+    return { ok: false, error: '更新する項目がありません。' };
+  }
+
+  var updatedPage = isbnScanner_notionRequest_('/pages/' + pageId, 'patch', {
+    properties: propsPatch
+  });
+
+  var schema = isbnScanner_getNotionSchema_(false);
+  var titleProp = schema.mapping.title ? schema.mapping.title.name : 'タイトル';
+  return {
+    ok: true,
+    book: reading_parseBookPageSummary_(updatedPage, titleProp)
   };
 }
 

@@ -28,9 +28,18 @@ const el = {
   activeCoverEmpty: document.getElementById('active-book-cover-empty'),
   activeStatus: document.getElementById('active-book-status'),
   activeKind: document.getElementById('active-book-kind'),
+  activeStartBadge: document.getElementById('active-book-start-badge'),
   activeTitle: document.getElementById('active-book-title'),
   activeAuthor: document.getElementById('active-book-author'),
   activeNotionLink: document.getElementById('active-book-notion-link'),
+  btnToggleMeta: document.getElementById('btn-toggle-meta'),
+  bookMetaBar: document.getElementById('book-meta-bar'),
+  inputStartDate: document.getElementById('input-start-date'),
+  inputEndDate: document.getElementById('input-end-date'),
+  btnStartToday: document.getElementById('btn-start-today'),
+  btnEndToday: document.getElementById('btn-end-today'),
+  selectBookStatus: document.getElementById('select-book-status'),
+  btnSaveBookMeta: document.getElementById('btn-save-book-meta'),
   panelWord: document.getElementById('panel-word'),
   panelQuote: document.getElementById('panel-quote'),
   tabWord: document.getElementById('tab-word'),
@@ -196,6 +205,26 @@ function bindEvents() {
   };
   el.btnRefreshWord.addEventListener('click', refreshFn);
   el.btnRefreshQuote.addEventListener('click', refreshFn);
+
+  el.btnToggleMeta.addEventListener('click', () => {
+    const isHidden = el.bookMetaBar.classList.toggle('hidden');
+    el.btnToggleMeta.textContent = isHidden ? '📅 開始日・読了日を編集 ▾' : '📅 開始日・読了日を閉じる ▴';
+  });
+  el.btnStartToday.addEventListener('click', () => {
+    el.inputStartDate.value = getTodayIso();
+  });
+  el.btnEndToday.addEventListener('click', () => {
+    el.inputEndDate.value = getTodayIso();
+  });
+  el.btnSaveBookMeta.addEventListener('click', handleSaveBookMeta);
+}
+
+function getTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function setTab(tab) {
@@ -219,9 +248,12 @@ function renderActiveBook() {
     el.activeAuthor.textContent = 'Notion「DB_Reading list」から自動取得';
     el.activeStatus.textContent = '未選択';
     el.activeKind.classList.add('hidden');
+    el.activeStartBadge.classList.add('hidden');
     el.activeCover.classList.add('hidden');
     el.activeCoverEmpty.classList.remove('hidden');
     el.activeNotionLink.classList.add('hidden');
+    el.btnToggleMeta.classList.add('hidden');
+    el.bookMetaBar.classList.add('hidden');
     return;
   }
 
@@ -235,6 +267,18 @@ function renderActiveBook() {
     el.activeKind.classList.add('hidden');
   }
 
+  if (b.startDate) {
+    el.activeStartBadge.textContent = `開始: ${b.startDate}`;
+    el.activeStartBadge.classList.remove('hidden');
+  } else {
+    el.activeStartBadge.classList.add('hidden');
+  }
+
+  el.inputStartDate.value = b.startDate || '';
+  el.inputEndDate.value = b.endDate || '';
+  el.selectBookStatus.value = b.status || '読書中';
+  el.btnToggleMeta.classList.remove('hidden');
+
   if (b.cover) {
     el.activeCover.src = b.cover;
     el.activeCover.classList.remove('hidden');
@@ -247,6 +291,43 @@ function renderActiveBook() {
   if (b.url) {
     el.activeNotionLink.href = b.url;
     el.activeNotionLink.classList.remove('hidden');
+  }
+}
+
+async function handleSaveBookMeta() {
+  if (state.busy || !state.activeBook?.id) return;
+  if (!state.settings.gasUrl) {
+    openSettingsModal();
+    return;
+  }
+
+  state.busy = true;
+  el.btnSaveBookMeta.disabled = true;
+  el.btnSaveBookMeta.textContent = '更新中...';
+
+  try {
+    const res = await callGas({
+      action: 'reading_update_book_meta',
+      pageId: state.activeBook.id,
+      startDate: el.inputStartDate.value || '',
+      endDate: el.inputEndDate.value || '',
+      status: el.selectBookStatus.value
+    });
+
+    if (res?.ok && res.book) {
+      saveActiveBook(res.book);
+      el.bookMetaBar.classList.add('hidden');
+      el.btnToggleMeta.textContent = '📅 開始日・読了日を編集 ▾';
+      showToast('✅ Notionの開始日・ステータスを更新しました');
+    } else {
+      showToast(`❌ 更新エラー: ${res?.error || ''}`);
+    }
+  } catch (_) {
+    showToast('❌ 通信エラーが発生しました');
+  } finally {
+    state.busy = false;
+    el.btnSaveBookMeta.disabled = false;
+    el.btnSaveBookMeta.textContent = '💾 日付・状態を更新';
   }
 }
 
@@ -336,6 +417,12 @@ function renderPickerBooks(books) {
       kd.className = 'mini-badge badge-kind';
       kd.textContent = b.kind;
       badges.appendChild(kd);
+    }
+    if (b.startDate) {
+      const sd = document.createElement('span');
+      sd.className = 'mini-badge badge-date';
+      sd.textContent = `開始:${b.startDate}`;
+      badges.appendChild(sd);
     }
 
     const title = document.createElement('div');

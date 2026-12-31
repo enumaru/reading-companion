@@ -39,15 +39,53 @@
           <div class="active-book-badges">
             <span id="active-book-status" class="mini-badge badge-reading">読書中</span>
             <span id="active-book-kind" class="mini-badge badge-kind hidden">小説</span>
+            <span id="active-book-start-badge" class="mini-badge badge-date hidden">開始: ----/--/--</span>
           </div>
           <div id="active-book-title" class="active-book-title">本を選択してください（タップ）</div>
           <div id="active-book-author" class="active-book-author">Notion「DB_Reading list」から自動取得</div>
         </div>
         <span class="chevron">▼</span>
       </button>
-      <a id="active-book-notion-link" class="notion-quick-link hidden" href="#" target="_blank" rel="noopener noreferrer">
-        Notionで開く ↗
-      </a>
+
+      <!-- Reading Dates & Status Editor -->
+      <div id="book-meta-bar" class="book-meta-bar hidden">
+        <div class="meta-row">
+          <label class="meta-field">
+            <span>📅 開始日</span>
+            <div class="date-input-wrap">
+              <input id="input-start-date" type="date">
+              <button id="btn-start-today" class="btn-mini" type="button">今日</button>
+            </div>
+          </label>
+          <label class="meta-field">
+            <span>🏁 読了日</span>
+            <div class="date-input-wrap">
+              <input id="input-end-date" type="date">
+              <button id="btn-end-today" class="btn-mini" type="button">今日</button>
+            </div>
+          </label>
+        </div>
+        <div class="meta-row meta-row-actions">
+          <label class="meta-field meta-status-field">
+            <span>ステータス</span>
+            <select id="select-book-status">
+              <option value="未着手">未着手</option>
+              <option value="読書中">読書中</option>
+              <option value="読了">読了</option>
+            </select>
+          </label>
+          <button id="btn-save-book-meta" class="btn btn-secondary btn-sm meta-save-btn" type="button">
+            💾 日付・状態を更新
+          </button>
+        </div>
+      </div>
+
+      <div class="active-book-footer">
+        <button id="btn-toggle-meta" class="meta-toggle-btn hidden" type="button">📅 開始日・読了日を編集 ▾</button>
+        <a id="active-book-notion-link" class="notion-quick-link hidden" href="#" target="_blank" rel="noopener noreferrer">
+          Notionで開く ↗
+        </a>
+      </div>
     </section>
 
     <!-- Main Tab Panel: Word Lookup -->

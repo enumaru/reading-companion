@@ -190,6 +190,99 @@ body {
   color: #7dd3fc;
 }
 
+.badge-date {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
+.active-book-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.35);
+  padding: 5px 12px 7px;
+  gap: 8px;
+}
+
+.meta-toggle-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.book-meta-bar {
+  border-top: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.52);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.meta-row-actions {
+  align-items: end;
+}
+
+.meta-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.meta-field > span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.date-input-wrap {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.date-input-wrap input[type="date"],
+.meta-field select {
+  width: 100%;
+  min-width: 0;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-family: inherit;
+  color-scheme: dark;
+}
+
+.btn-mini {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.meta-save-btn {
+  height: 34px;
+  font-size: 0.78rem;
+}
+
 .active-book-title {
   font-size: 0.9rem;
   font-weight: 700;
@@ -213,15 +306,11 @@ body {
 }
 
 .notion-quick-link {
-  display: block;
-  text-align: right;
-  padding: 5px 12px 7px;
+  margin-left: auto;
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
-  border-top: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.35);
 }
 
 /* Panels & Composer */
