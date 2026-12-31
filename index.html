@@ -141,6 +141,12 @@
     <!-- Main Tab Panel: Quote & Impression -->
     <main id="panel-quote" class="panel hidden">
       <form id="quote-form" class="composer-card" autocomplete="off">
+        <div class="voice-quote-bar">
+          <button id="btn-voice-quote" class="btn btn-voice btn-block" type="button">
+            🎤 音声入力（「〇〇ページ ～～」で自動振り分け）
+          </button>
+        </div>
+
         <div class="quote-top-row">
           <label class="field-label field-page">
             <span>ページ（p）</span>
@@ -156,10 +162,15 @@
           <textarea id="input-quote-content" rows="3" placeholder="印象に残った文章やフレーズを入力..."></textarea>
         </label>
 
-        <label class="field-label">
-          <span>所感（自分の感想・気づき）</span>
+        <div class="field-label">
+          <div class="field-label-row">
+            <span>所感（自分の感想・気づき）</span>
+            <button id="btn-voice-impression" class="btn-voice-mini" type="button">
+              🎤 音声で所感
+            </button>
+          </div>
           <textarea id="input-quote-impression" rows="2" placeholder="思ったこと・考えたことをメモ..."></textarea>
-        </label>
+        </div>
 
         <button id="btn-save-quote" class="btn btn-primary btn-lg btn-block" type="submit">
           💾 Notion「引用」テーブルへ追記

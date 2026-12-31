@@ -60,6 +60,8 @@ const el = {
   inputQuotePage: document.getElementById('input-quote-page'),
   inputQuoteContent: document.getElementById('input-quote-content'),
   inputQuoteImpression: document.getElementById('input-quote-impression'),
+  btnVoiceQuote: document.getElementById('btn-voice-quote'),
+  btnVoiceImpression: document.getElementById('btn-voice-impression'),
   btnAiHint: document.getElementById('btn-ai-hint'),
   btnSaveQuote: document.getElementById('btn-save-quote'),
   btnRefreshQuote: document.getElementById('btn-refresh-notes-quote'),
@@ -199,6 +201,8 @@ function bindEvents() {
   el.wordForm.addEventListener('submit', handleWordLookupSubmit);
   el.quoteForm.addEventListener('submit', handleQuoteSubmit);
   el.btnAiHint.addEventListener('click', handleAiImpressionHint);
+  el.btnVoiceQuote.addEventListener('click', () => toggleVoiceInput('quote'));
+  el.btnVoiceImpression.addEventListener('click', () => toggleVoiceInput('impression'));
 
   const refreshFn = () => {
     if (state.activeBook?.id) loadBookNotes(state.activeBook.id, true);
@@ -804,6 +808,143 @@ function handleGenerateQr() {
   qr.make();
   el.qrContainer.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
   el.qrContainer.classList.remove('hidden');
+}
+
+let activeRecognition = null;
+let activeVoiceTarget = '';
+
+function toggleVoiceInput(target) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast('⚠️ このブラウザは音声認識に未対応です（Android Chromeでご利用ください）');
+    return;
+  }
+
+  // すでに同じボタンで録音中なら停止
+  if (activeRecognition && activeVoiceTarget === target) {
+    activeRecognition.stop();
+    return;
+  }
+
+  // 別のボタンで録音中なら一旦止める
+  if (activeRecognition) {
+    activeRecognition.abort();
+    activeRecognition = null;
+    resetVoiceButtons();
+  }
+
+  const recognition = new SpeechRec();
+  recognition.lang = 'ja-JP';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  activeRecognition = recognition;
+  activeVoiceTarget = target;
+
+  const baseContent = el.inputQuoteContent.value;
+  const baseImpression = el.inputQuoteImpression.value;
+
+  if (target === 'quote') {
+    el.btnVoiceQuote.classList.add('listening');
+    el.btnVoiceQuote.textContent = '🔴 聞き取り中...（「〇〇ページ ～～」と話してください / タップで停止）';
+  } else {
+    el.btnVoiceImpression.classList.add('listening');
+    el.btnVoiceImpression.textContent = '🔴 録音中...';
+  }
+
+  let finalTranscript = '';
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalTranscript += t;
+      } else {
+        interim += t;
+      }
+    }
+
+    const combined = (finalTranscript + interim).trim();
+    if (!combined) return;
+
+    if (target === 'quote') {
+      const parsed = parseVoicePageAndContent(combined);
+      if (parsed.page) {
+        el.inputQuotePage.value = parsed.page;
+      }
+      if (parsed.content) {
+        el.inputQuoteContent.value = baseContent
+          ? `${baseContent.trimEnd()}\n${parsed.content}`
+          : parsed.content;
+      }
+    } else {
+      el.inputQuoteImpression.value = baseImpression
+        ? `${baseImpression.trimEnd()} ${combined}`
+        : combined;
+    }
+  };
+
+  recognition.onerror = (event) => {
+    if (event.error === 'not-allowed') {
+      showToast('⚠️ マイクの使用が許可されていません。ブラウザの設定でマイクを許可してください');
+    } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+      showToast(`⚠️ 音声認識エラー: ${event.error}`);
+    }
+  };
+
+  recognition.onend = () => {
+    activeRecognition = null;
+    activeVoiceTarget = '';
+    resetVoiceButtons();
+  };
+
+  try {
+    recognition.start();
+  } catch (_) {
+    activeRecognition = null;
+    activeVoiceTarget = '';
+    resetVoiceButtons();
+  }
+}
+
+function resetVoiceButtons() {
+  el.btnVoiceQuote.classList.remove('listening');
+  el.btnVoiceQuote.textContent = '🎤 音声入力（「〇〇ページ ～～」で自動振り分け）';
+  el.btnVoiceImpression.classList.remove('listening');
+  el.btnVoiceImpression.textContent = '🎤 音声で所感';
+}
+
+/**
+ * 「42ページ ～～」「４２ページ、～～」「p42 ～～」等から先頭のページ番号と本文を分離
+ */
+function parseVoicePageAndContent(rawText) {
+  const normalized = String(rawText || '')
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .trim();
+
+  // パターン1: "42ページ ～～" / "42頁、～～" / "42P ～～"
+  const mJp = normalized.match(/^(?:p\.?\s*|ページ\s*)?(\d{1,4})\s*(?:ページ|頁|p\.?|ぺーじ)(?:[\s　、,。.:：]+(.*))?$/i);
+  if (mJp) {
+    return {
+      page: mJp[1],
+      content: (mJp[2] || '').trim()
+    };
+  }
+
+  // パターン2: "p42 ～～" (後ろに「ページ」がない形式)
+  const mP = normalized.match(/^p\.?\s*(\d{1,4})(?:[\s　、,。.:：]+(.*))?$/i);
+  if (mP) {
+    return {
+      page: mP[1],
+      content: (mP[2] || '').trim()
+    };
+  }
+
+  return {
+    page: '',
+    content: normalized
+  };
 }
 
 let toastTimer = null;
